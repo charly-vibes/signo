@@ -12,8 +12,8 @@ time without a spreadsheet or a mental leap-second model** by **parsing
 RFC 3339, date-only, and epoch inputs and emitting epoch seconds, RFC
 3339, or humanized spans through `signo now`, `signo epoch`, `signo
 diff`, `signo add`, and `signo in`** within **a single one-line
-invocation per question, reproducible across machines** (naive stamps
-are always read as UTC, never the local zone), as measured by **the
+invocation per question, reproducible across machines** (offset-less input
+is refused, never guessed), as measured by **the
 CLI test suite asserting exact outputs for fixed fixtures**. **Kill
 criteria:** if by **2027-06-01** signo cannot answer its five
 questions correctly across macOS, Linux, and Windows without
@@ -34,7 +34,7 @@ ddl install signo
 ## Usage
 
 ```bash
-signo now                          # 2026-12-18 17:52:31 CET
+signo now                          # local time, labelled with its offset
 signo now --utc --format iso       # 2026-12-18T16:52:31Z
 signo now --format epoch           # 1766076751
 signo epoch 2026-01-01T00:00:00Z   # 1767225600
@@ -44,15 +44,21 @@ signo in 45m                       # the deadline, made visible
 signo in 45m --tz America/Argentina/Buenos_Aires
 ```
 
-Conventions:
+Conventions (see `.wai/projects/signo-temporal-model/designs/` for the rationale):
 
-- **Naive stamps are UTC.** `2026-01-01 05:00` means 05:00 UTC on every
-  machine, so scripts stay reproducible.
-- **Machine output is RFC 3339 with a `Z`** for UTC instants; offsets
-  are shown only when an explicit zone is requested.
-- **Durations are humantime syntax:** `90m`, `2d 3h`, `1h 30m 10s`.
-- Usage errors exit `2` with the offending input on stderr — scripts
-  can rely on the exit code alone.
+- **Instants only, never guessed.** Inputs must be RFC 3339 with `Z` or an
+  offset, epoch seconds, or `now`. Date-only and offset-less stamps
+  (`2026-03-08`, `2026-03-08T02:30:00`) are refused with an error naming what
+  is missing; local wall times go through the library's `resolve` with a zone
+  and a policy (`reject` by default).
+- **Leap seconds (`:60`) are refused**, and epoch seconds are POSIX
+  (approximate elapsed seconds).
+- **Elapsed durations only on instants:** `90m`, `1w 2d 3h`; `d` is exactly
+  24 hours. `month`/`year` are calendar units and are refused.
+- **Machine output is RFC 3339 with a `Z`** for UTC instants; zones whose
+  offset has a seconds component at that instant (some pre-1970 zones) are
+  refused, since RFC 3339 cannot carry them.
+- Usage errors exit `2` with the offending input on stderr.
 
 ## Why
 

@@ -724,6 +724,8 @@ dependencies = [
  "hegeltest",
  "humantime",
  "predicates",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

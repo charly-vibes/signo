@@ -100,21 +100,19 @@ fn main() {
 
     match cli.command {
         Commands::Now { utc, tz, format } => {
-            let instant = if utc || tz.is_some() {
-                signo::now_utc()
-            } else {
-                chrono::Local::now().with_timezone(&chrono::Utc)
-            };
-            let out = match tz.as_deref() {
-                Some(zone) => match format {
-                    Format::Human => human_in_zone(&instant, zone),
-                    Format::Iso | Format::Epoch => format_in_zone(&instant, zone),
-                },
-                None => match format {
-                    Format::Human => Ok(instant.format("%Y-%m-%d %H:%M:%S %Z").to_string()),
-                    Format::Iso => Ok(to_iso(&instant)),
-                    Format::Epoch => Ok(instant.timestamp().to_string()),
-                },
+            let instant = signo::now_utc();
+            let out = match (format, tz.as_deref()) {
+                (Format::Epoch, _) => Ok(instant.timestamp().to_string()),
+                (Format::Iso, Some(zone)) => format_in_zone(&instant, zone),
+                (Format::Iso, None) => Ok(to_iso(&instant)),
+                (Format::Human, Some(zone)) => human_in_zone(&instant, zone),
+                (Format::Human, None) if utc => {
+                    Ok(instant.format("%Y-%m-%d %H:%M:%S %Z").to_string())
+                }
+                // Default: the machine's local zone, labelled as such.
+                (Format::Human, None) => Ok(chrono::Local::now()
+                    .format("%Y-%m-%d %H:%M:%S %Z")
+                    .to_string()),
             };
             println!("{}", unwrap_or_die(out));
         }

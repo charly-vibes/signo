@@ -216,3 +216,28 @@ epistemic limit, not a defect: result must be "unknown", not a guess.
 3. The chat proposes Python `zoneinfo` + `hypothesis` + `pytest` for the executable properties. That matches decision D4 (independent oracle) and gives the oracle suite its own home, outside the Rust crate.
 4. Month-end policy (L12) was missing from our design; it affects `P1M` shift directly.
 5. Rule: no row from the registry enters docs until sourced (section 8 method).
+
+---
+
+## 10. Rule-of-5 review fixes (2026-12-18)
+
+Review of `f7aa355..HEAD`; 6 findings verified by TypeSafe (0 false positives), 5 unverified. All fixed.
+
+| ID | Sev | Fix | Evidence |
+|---|---|---|---|
+| CORR-003 | CRITICAL | `parse_datetime` refuses date-only / offset-less input (`MissingOffset`); D1 now implemented | `parse_refuses_*`, cli `epoch_refuses_*` |
+| CORR-001 | HIGH | `now` prints local zone by default; `--utc` prints UTC | cli `now_default_prints_local_zone_not_utc` |
+| CORR-002 | HIGH | `now --format epoch` always epoch seconds | cli `now_epoch_with_tz_is_numeric` |
+| CORR-004 | HIGH | `month`/`year` refused on instants (`CalendarDuration`); `d` = 24h elapsed | `duration_refuses_calendar_units` |
+| VER-001 | HIGH | Lean model separates `fiber` (0/1/2) from gap `interpretations`; `reject_ok_iff_fiber_singleton` | `lake build` |
+| DOC-001 | HIGH | README rewritten to the refuse-by-default conventions | README |
+| CORR-005 | MEDIUM | `:60` refused (`LeapSecond`) | `parse_refuses_leap_second` |
+| VER-002 | MEDIUM | oracle tested against brute-force fiber over UTC minutes | `test_oracle_agrees_with_brute_force_fiber` |
+| VER-003 | MEDIUM | `just props-ci` sets `HEGEL_DEFAULT_PROFILE=ci` (profile exists: base, ci, development, workload); used by `verify` | justfile |
+| VER-004 | MEDIUM | Rust `resolve`/`apply` implemented; `tests/conformance.rs` checks them against 4,559 oracle fixtures (298 folds, 56 gaps) | `just conformance` |
+| F1 | known | `format_in_zone` refuses sub-minute offsets (`SubMinuteOffset`); ignored regression now live | `historical_subminute_offset_is_refused_not_truncated` |
+
+Consequences:
+- First feature B (`resolve`) now exists in the LIBRARY (typed result + policy); the CLI subcommand is still open.
+- L11 (named zone vs offset), L12 (month-end policy), L14 (range safety), L15 (timescale explicit) remain open; L15 is partly met (`:60` refused).
+- Gap interpretation uses offsets one day either side of the wall time; exact for single transitions, untested for two transitions inside 48h.

@@ -7,7 +7,7 @@
 
 use hegel::TestCase;
 use hegel::generators as gs;
-use signo::{format_in_zone, parse_datetime, to_iso};
+use signo::{Policy, Resolution, apply, format_in_zone, parse_datetime, resolve, to_iso};
 
 /// Modern-era window: 1970-01-01 .. 2100-01-01. Pre-1970 zones can carry
 /// sub-minute offsets (finding F1 below), which RFC 3339 cannot represent.
@@ -56,9 +56,8 @@ fn projection_preserves_order(tc: TestCase) {
 /// In 1920 Buenos Aires used a mean-time offset of about -04:16:48. RFC 3339
 /// (and RFC 9557, which reuses it) offsets have MINUTE resolution, so rendering
 /// truncates 12 seconds silently and the round trip fails. Required behavior:
-/// refuse (loud error) instead of truncating. Un-ignore when `project` exists.
+/// refuse (loud error) instead of truncating. Fixed: refused with `SubMinuteOffset`.
 #[test]
-#[ignore = "F1: sub-minute historical offsets are truncated silently; needs typed refusal"]
 fn historical_subminute_offset_is_refused_not_truncated() {
     let t = chrono::DateTime::from_timestamp(-1_567_453_393, 0).unwrap();
     let rendered = format_in_zone(&t, "America/Argentina/Buenos_Aires");
@@ -66,4 +65,57 @@ fn historical_subminute_offset_is_refused_not_truncated() {
         rendered.is_err(),
         "must refuse sub-minute offset, got {rendered:?}"
     );
+}
+
+const ZONES: &[&str] = &[
+    "America/New_York",
+    "Europe/London",
+    "Australia/Sydney",
+    "America/Argentina/Buenos_Aires",
+    "Asia/Tokyo",
+];
+
+fn plain_datetime(tc: &TestCase) -> String {
+    // 1990-01-01 .. 2060-01-01 on a minute grid (transitions fall on minutes).
+    let mins = tc.draw(
+        gs::integers::<i64>()
+            .min_value(631_152_000 / 60)
+            .max_value(2_840_140_800 / 60),
+    );
+    let dt = chrono::DateTime::from_timestamp(mins * 60, 0)
+        .unwrap()
+        .naive_utc();
+    dt.format("%Y-%m-%dT%H:%M:%S").to_string()
+}
+
+/// L5/L10: `reject` succeeds exactly when the wall time is unique, and a
+/// unique resolution projects back to the same wall time.
+#[hegel::test]
+fn reject_succeeds_iff_unique(tc: TestCase) {
+    let naive = plain_datetime(&tc);
+    let zone = tc.draw(gs::sampled_from(ZONES.to_vec()));
+    let r = resolve(&naive, zone).unwrap();
+    let rejected = apply(Policy::Reject, &r);
+    assert_eq!(rejected.is_ok(), matches!(r, Resolution::Unique(_)));
+    if let Resolution::Unique(t) = r {
+        let back = format_in_zone(&t, zone).unwrap();
+        assert!(back.starts_with(&naive), "{back} vs {naive}");
+    }
+}
+
+/// Soundness (mirrors Lean `apply_sound`): non-reject policies pick a real candidate.
+#[hegel::test]
+fn policies_select_never_invent(tc: TestCase) {
+    let naive = plain_datetime(&tc);
+    let zone = tc.draw(gs::sampled_from(ZONES.to_vec()));
+    let r = resolve(&naive, zone).unwrap();
+    let cands: Vec<_> = match &r {
+        Resolution::Unique(t) => vec![*t],
+        Resolution::Ambiguous { earlier, later } | Resolution::Nonexistent { earlier, later } => {
+            vec![*earlier, *later]
+        }
+    };
+    for p in [Policy::Earlier, Policy::Later, Policy::Compatible] {
+        assert!(cands.contains(&apply(p, &r).unwrap()));
+    }
 }

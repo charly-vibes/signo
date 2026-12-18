@@ -165,3 +165,89 @@ fn help_works() {
 fn version_works() {
     cmd().arg("--version").assert().success();
 }
+
+// ── review fixes: refuse to guess (D1), leap seconds, calendar units ──
+
+#[test]
+fn epoch_refuses_date_only_and_naive_input() {
+    for input in ["2026-03-08", "2026-03-08T02:30:00", "2026-01-01 05:00"] {
+        cmd()
+            .args(["epoch", input])
+            .assert()
+            .failure()
+            .stderr(predicate::str::contains("offset"));
+    }
+}
+
+#[test]
+fn add_refuses_naive_base() {
+    cmd()
+        .args(["add", "2026-01-01", "1h"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("offset"));
+}
+
+#[test]
+fn epoch_refuses_leap_second() {
+    cmd()
+        .args(["epoch", "2016-12-31T23:59:60Z"])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains("leap second"));
+}
+
+#[test]
+fn add_refuses_calendar_units_on_instants() {
+    for dur in ["1month", "1y", "2 years", "3M"] {
+        cmd()
+            .args(["add", "2026-01-31T00:00:00Z", dur])
+            .assert()
+            .failure()
+            .stderr(predicate::str::contains("calendar"));
+    }
+}
+
+#[test]
+fn add_accepts_elapsed_units() {
+    cmd()
+        .args(["add", "2026-01-01T00:00:00Z", "1w 2d 3h 4m 5s"])
+        .assert()
+        .success()
+        .stdout("2026-01-10T03:04:05Z\n");
+}
+
+#[test]
+fn now_epoch_with_tz_is_numeric() {
+    cmd()
+        .args(["now", "--tz", "UTC", "--format", "epoch"])
+        .assert()
+        .success()
+        .stdout(predicate::function(|v: &[u8]| {
+            std::str::from_utf8(v)
+                .unwrap()
+                .trim()
+                .parse::<i64>()
+                .is_ok()
+        }));
+}
+
+#[test]
+fn now_default_prints_local_zone_not_utc() {
+    cmd()
+        .env("TZ", "America/Argentina/Buenos_Aires")
+        .args(["now"])
+        .assert()
+        .success()
+        .stdout(predicate::str::ends_with("-03:00\n"));
+}
+
+#[test]
+fn now_utc_flag_prints_utc() {
+    cmd()
+        .env("TZ", "America/Argentina/Buenos_Aires")
+        .args(["now", "--utc"])
+        .assert()
+        .success()
+        .stdout(predicate::str::ends_with("UTC\n"));
+}

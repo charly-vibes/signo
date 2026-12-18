@@ -3,6 +3,7 @@ from datetime import datetime, timezone
 
 from hypothesis import given, settings, strategies as st
 
+from gen_fixtures import classify
 from oracle import apply, resolve
 
 NY = "America/New_York"
@@ -42,14 +43,25 @@ def test_reject_refuses():
 ZONES = ["America/New_York", "Europe/London", "Australia/Sydney", "America/Argentina/Buenos_Aires", "Asia/Tokyo"]
 
 
-@settings(max_examples=300, deadline=None)
+@settings(max_examples=150, deadline=None)
 @given(
-    st.datetimes(min_value=datetime(1990, 1, 1), max_value=datetime(2060, 1, 1)),
+    st.datetimes(min_value=datetime(1990, 1, 1), max_value=datetime(2060, 1, 1)).map(
+        lambda d: d.replace(minute=(d.minute // 15) * 15, second=0, microsecond=0)
+    ),
     st.sampled_from(ZONES),
 )
-def test_fiber_at_most_two_and_policies_sound(naive, zone):
+def test_oracle_agrees_with_brute_force_fiber(naive, zone):
+    """Independent truth: scan UTC minutes; fiber size must match the oracle's kind.
+
+    Non-vacuous: the expected cardinality (1 / 2 / 0) comes from projecting real
+    instants, not from the oracle's own candidate set.
+    """
+    kind, earlier, later = classify(naive, zone)
     r = resolve(naive, zone)
-    cands = {r[1]} if r[0] == "unique" else {r[1], r[2]}
-    assert 1 <= len(cands) <= 2
-    for p in ("earlier", "later", "compatible"):
-        assert apply(p, r) in cands
+    assert r[0] == kind
+    if kind == "unique":
+        assert r[1] == earlier
+    else:
+        assert (r[1], r[2]) == (earlier, later) and earlier < later
+        assert apply("earlier", r) == earlier and apply("later", r) == later
+        assert apply("compatible", r) == (earlier if kind == "ambiguous" else later)
