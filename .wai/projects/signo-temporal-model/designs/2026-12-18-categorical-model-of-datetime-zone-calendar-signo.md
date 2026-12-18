@@ -211,7 +211,7 @@ epistemic limit, not a defect: result must be "unknown", not a guess.
 
 ### 9.3 Consequences
 
-1. Four new laws for signo v1: L11 (named zone vs offset), L12 (month-end policy), L13 (ambiguous-string abstention), L14 (range safety), L15 (timescale explicit). That is five: L11-L15.
+1. Five new laws for signo v1: L11 (named zone vs offset), L12 (month-end policy), L13 (ambiguous-string abstention), L14 (range safety), L15 (timescale explicit).
 2. 12 of 30 properties are in v1 scope; 8 deferred or out of scope as history; 4 (P-025..P-028) are agent-layer properties for the benchmark, not for the CLI.
 3. The chat proposes Python `zoneinfo` + `hypothesis` + `pytest` for the executable properties. That matches decision D4 (independent oracle) and gives the oracle suite its own home, outside the Rust crate.
 4. Month-end policy (L12) was missing from our design; it affects `P1M` shift directly.
