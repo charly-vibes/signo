@@ -1,0 +1,28 @@
+[package]
+name = "signo"
+version = "0.1.0"
+edition = "2024"
+description = "Time management CLI — timestamps, durations, and time-zone arithmetic for the charly-vibes fleet"
+license = "Apache-2.0"
+repository = "https://github.com/charly-vibes/signo"
+readme = "README.md"
+keywords = ["cli", "time", "datetime", "duration", "timezone", "charly-vibes"]
+categories = ["command-line-utilities", "date-and-time"]
+
+[lib]
+name = "signo"
+path = "src/lib.rs"
+
+[[bin]]
+name = "signo"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive", "env", "wrap_help"] }
+chrono = "0.4"
+chrono-tz = "0.10"
+humantime = "2"
+
+[dev-dependencies]
+assert_cmd = "2"
+predicates = "3"
