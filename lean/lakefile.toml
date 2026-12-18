@@ -1,0 +1,6 @@
+name = "SignoModel"
+version = "0.1.0"
+defaultTargets = ["SignoModel"]
+
+[[lean_lib]]
+name = "SignoModel"

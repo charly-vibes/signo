@@ -12,6 +12,8 @@
 //! - Machine output is RFC 3339 with a `Z` suffix for UTC.
 //! - Durations are humantime syntax: `90m`, `2d 3h`, `1h 30m 10s`.
 
+pub mod civil;
+
 use chrono::{DateTime, SecondsFormat, TimeDelta, Utc};
 use chrono_tz::Tz;
 use std::fmt;

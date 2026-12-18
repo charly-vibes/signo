@@ -25,4 +25,8 @@ humantime = "2"
 
 [dev-dependencies]
 assert_cmd = "2"
+hegeltest = "0.54.7"
 predicates = "3"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }

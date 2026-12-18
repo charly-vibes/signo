@@ -1,0 +1,3 @@
+[default.extend-words]
+# RFC/tz vocabulary that spell checkers flag
+Cordoba = "Cordoba"

@@ -64,7 +64,11 @@ that answers all three, so agents stop improvising timestamps.
 ## Development
 
 ```bash
-just test   # cargo test
+just test      # unit + CLI + Hegel properties
+just kani      # Kani proofs of the civil-date core (slow)
+just lean      # Lean model of local-time resolution
+just oracle    # independent zoneinfo/Hypothesis oracle
+just verify    # lint + test + oracle + lean
 just lint   # cargo clippy --all-targets -- -D warnings
 just fmt    # cargo fmt
 ```

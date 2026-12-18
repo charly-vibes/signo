@@ -1,0 +1,9 @@
+[project]
+name = "signo-evals"
+version = "0.1.0"
+description = "Independent oracle for signo: zoneinfo + Hypothesis (design decision D4)"
+requires-python = ">=3.12"
+dependencies = ["hypothesis>=6", "pytest>=8", "tzdata"]
+
+[tool.pytest.ini_options]
+testpaths = ["."]
