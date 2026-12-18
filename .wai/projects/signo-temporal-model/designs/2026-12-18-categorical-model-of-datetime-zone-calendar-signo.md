@@ -155,3 +155,64 @@ bipm.org, data.iana.org, arxiv API/PDF). "UNVERIFIED" = no primary source reache
 4. Default policy: Temporal's own default is `compatible`; ours is `reject` (decision 1 of the discussion). That is a deliberate deviation and must be documented as such.
 5. A signo-flavoured benchmark covering section 8.3 would fill a gap no verified eval fills.
 6. Drop the "2035 abolition" and FIPS 4 claims from any doc until sourced.
+
+---
+
+## 9. Chat update (re-synced 2026-12-18): issue registry + 30 properties
+
+The conversation grew from 2 to 4 user turns (37 KB -> 82 KB). New turns: a historical failure atlas, then a
+CSV registry. The CSVs live in ChatGPT's sandbox; the generating Python is in the transcript, so they were
+rebuilt locally, unmodified:
+
+- `research/datetime_calendar_issue_registry.csv` (16 issues, H-001..H-016)
+- `research/datetime_calendar_test_properties.csv` (30 properties, P-001..P-030)
+
+Provenance caveat (stated by the chat itself): "research registry, not yet a verified historical census".
+Section 8's verification has NOT been applied to these rows; historical dates and claims are unchecked.
+
+### 9.1 Issue registry (as claimed, unverified)
+
+| Group | IDs | Note |
+|---|---|---|
+| Calendar reform / history | H-001..H-004, H-010 | out of signo v1 scope |
+| Standard time / governance | H-005, H-006, H-008 | H-008 (political tz change) is our L8 |
+| Civil-time semantics | H-007 | gap/fold, our L5/L6 |
+| Timescale | H-009 | UTC vs UT1; ties to leap-second rejection |
+| Finite representation | H-011, H-013, H-014 | Y2K, GPS rollover, 2038 |
+| Interop / compat | H-012, H-015 | Excel 1900, ambiguous `01/05/22` |
+| Epistemic | H-016 | incomplete historical tz evidence |
+
+The chat's useful axis: three difficulty measures (intrinsic, implementation, evidence). H-016 is an
+epistemic limit, not a defect: result must be "unknown", not a guess.
+
+### 9.2 Property mapping to our laws
+
+| Chat property | Our law | Status |
+|---|---|---|
+| P-001 round trip | L2 | covered |
+| P-002 no silent local resolution | L5, L10, D1 | covered |
+| P-003 ordering | L3 | covered |
+| P-004 interval validity | failure matrix (end < start) | covered |
+| P-005 elapsed vs civil duration | L7 | covered |
+| P-010 tz rules versioned | L8 | covered |
+| P-011 recurrence != elapsed stepping | deferred (no recurrence in v1) | deferred |
+| P-013 availability on instant axis | L9 | covered |
+| P-023 serialization keeps type distinctions | section 2 | covered by design |
+| P-030 named zone != fixed offset | section 2 (offset-only zones rejected) | covered; **add law L11** |
+| P-009 month-end policy | calendar shift | **NEW: add L12** (constrain / overflow / reject, declared) |
+| P-014 ambiguous date string abstention | D1 | **NEW: add L13** (`01/05/22` => ambiguity error; typed ISO forms only) |
+| P-018 timestamp range safety | none | **NEW: add L14** (overflow/underflow/precision at i64 + chrono range) |
+| P-019 timescale explicit | leap-second rejection | **NEW: add L15** (declare UTC; reject `:60`; epoch seconds are POSIX-approximate) |
+| P-020 monotonic != wall clock | out of scope | note: `signo now` is wall clock only; say so |
+| P-006..P-008, P-015..P-017, P-021, P-022, P-029 | history, legacy encodings, GPS, multi-calendar | out of v1 scope |
+| P-012, P-024 | recurrence, iCalendar | deferred |
+| P-016 Excel serial 60 | spreadsheets | out of scope |
+| P-025..P-028 | agent behavior (idempotence, concurrency, false success) | **not signo's layer**; belongs in the eval harness |
+
+### 9.3 Consequences
+
+1. Four new laws for signo v1: L11 (named zone vs offset), L12 (month-end policy), L13 (ambiguous-string abstention), L14 (range safety), L15 (timescale explicit). That is five: L11-L15.
+2. 12 of 30 properties are in v1 scope; 8 deferred or out of scope as history; 4 (P-025..P-028) are agent-layer properties for the benchmark, not for the CLI.
+3. The chat proposes Python `zoneinfo` + `hypothesis` + `pytest` for the executable properties. That matches decision D4 (independent oracle) and gives the oracle suite its own home, outside the Rust crate.
+4. Month-end policy (L12) was missing from our design; it affects `P1M` shift directly.
+5. Rule: no row from the registry enters docs until sourced (section 8 method).
