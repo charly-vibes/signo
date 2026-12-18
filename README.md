@@ -1,8 +1,6 @@
 # signo
 
-> *"Sign o' the times mess with your mind*
-> *Hurry, before it's too late"*
-> — Prince, "Sign o' the Times"
+> Named after "Sign o' the Times" by Prince.
 
 A time management CLI for the
 [charly-vibes](https://github.com/charly-vibes) fleet — timestamps,

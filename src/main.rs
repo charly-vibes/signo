@@ -14,8 +14,7 @@ use signo::{
     name = "signo",
     version,
     about = "Time management — timestamps, durations, and time-zone arithmetic",
-    long_about = None,
-    after_help = "Hurry, before it's too late."
+    long_about = None
 )]
 struct Cli {
     #[command(subcommand)]
