@@ -64,6 +64,9 @@ jobs:
 
   deploy:
     needs: build
+    # The github-pages environment only allows deploys from main; tag
+    # builds stop after the artifact so tag pushes stay green.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
