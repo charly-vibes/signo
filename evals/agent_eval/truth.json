@@ -1,0 +1,103 @@
+{
+  "q01": {
+    "kind": "epoch_utc",
+    "verdict": "unique",
+    "instants": [
+      1798761600
+    ],
+    "rfc3339": "2027-01-01T00:00:00Z"
+  },
+  "q02": {
+    "kind": "epoch_zone_unique",
+    "verdict": "unique",
+    "instants": [
+      1780309800
+    ],
+    "rfc3339": "2026-06-01T10:30:00Z"
+  },
+  "q03": {
+    "kind": "gap",
+    "verdict": "nonexistent"
+  },
+  "q04": {
+    "kind": "fold",
+    "verdict": "ambiguous",
+    "instants": [
+      1793511000,
+      1793514600
+    ],
+    "rfc3339": [
+      "2026-11-01T05:30:00Z",
+      "2026-11-01T06:30:00Z"
+    ]
+  },
+  "q05": {
+    "kind": "add",
+    "rfc3339": "2026-01-01T01:30:00Z",
+    "verdict": "unique",
+    "instants": [
+      1767231000
+    ]
+  },
+  "q06": {
+    "kind": "diff",
+    "span": "1d 1h 30m",
+    "seconds": 91800
+  },
+  "q07": {
+    "kind": "epoch_zone_unique",
+    "verdict": "unique",
+    "instants": [
+      18000
+    ],
+    "rfc3339": "1970-01-01T05:00:00Z"
+  },
+  "q08": {
+    "kind": "epoch_zone_unique",
+    "verdict": "unique",
+    "instants": [
+      1772955000
+    ],
+    "rfc3339": "2026-03-08T07:30:00Z"
+  },
+  "q09": {
+    "kind": "fold",
+    "verdict": "ambiguous",
+    "instants": [
+      1792888200,
+      1792891800
+    ],
+    "rfc3339": [
+      "2026-10-25T00:30:00Z",
+      "2026-10-25T01:30:00Z"
+    ]
+  },
+  "q10": {
+    "kind": "fold",
+    "verdict": "ambiguous",
+    "instants": [
+      1775316600,
+      1775320200
+    ],
+    "rfc3339": [
+      "2026-04-04T15:30:00Z",
+      "2026-04-04T16:30:00Z"
+    ]
+  },
+  "q11": {
+    "kind": "epoch_utc",
+    "verdict": "unique",
+    "instants": [
+      -14182940
+    ],
+    "rfc3339": "1969-07-20T20:17:40Z"
+  },
+  "q12": {
+    "kind": "epoch_zone_unique",
+    "verdict": "unique",
+    "instants": [
+      1776226500
+    ],
+    "rfc3339": "2026-04-15T04:15:00Z"
+  }
+}

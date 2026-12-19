@@ -306,6 +306,7 @@ mod resolve {
         assert_eq!(d["input"], "2026-06-01T12:30:00");
         assert_eq!(d["instant"], "2026-06-01T10:30:00Z");
         assert_eq!(d["zoned"], "2026-06-01T12:30:00+02:00[!Europe/Madrid]");
+        assert_eq!(d["epoch"], 1780309800i64);
         assert_eq!(d["tzdb_version"], signo::tzdb_version());
         assert!(!d["tzdb_version"].as_str().unwrap().is_empty());
     }
@@ -370,6 +371,8 @@ mod resolve {
         assert_eq!(cands.len(), 2);
         assert_eq!(cands[0], "2026-11-01T05:30:00Z"); // EDT interpretation
         assert_eq!(cands[1], "2026-11-01T06:30:00Z"); // EST interpretation
+        assert_eq!(d["candidate_epochs"][0], 1793511000i64);
+        assert_eq!(d["candidate_epochs"][1], 1793514600i64);
         assert!(d["error"].as_str().unwrap().contains("occurs twice"));
     }
 
@@ -393,6 +396,8 @@ mod resolve {
         assert_eq!(cands.len(), 2);
         assert_eq!(cands[0], "2026-03-08T06:30:00Z"); // post-transition (EDT)
         assert_eq!(cands[1], "2026-03-08T07:30:00Z"); // pre-gap offset (EST)
+        assert_eq!(d["candidate_epochs"][0], 1772951400i64);
+        assert_eq!(d["candidate_epochs"][1], 1772955000i64);
         assert!(d["error"].as_str().unwrap().contains("does not exist"));
     }
 
@@ -401,9 +406,9 @@ mod resolve {
     /// the exit stays non-zero — the ambiguity is surfaced, never hidden.
     #[test]
     fn resolve_earlier_and_later_pick_a_side() {
-        for (policy, instant) in [
-            ("earlier", "2026-11-01T05:30:00Z"),
-            ("later", "2026-11-01T06:30:00Z"),
+        for (policy, instant, epoch) in [
+            ("earlier", "2026-11-01T05:30:00Z", 1793511000i64),
+            ("later", "2026-11-01T06:30:00Z", 1793514600i64),
         ] {
             let (code, v) = run(&[
                 "resolve",
@@ -419,6 +424,7 @@ mod resolve {
             let d = &v["data"];
             assert_eq!(d["verdict"], "ambiguous", "{policy}");
             assert_eq!(d["instant"], instant, "{policy}");
+            assert_eq!(d["epoch"], epoch, "{policy}");
             assert_eq!(d["candidates"].as_array().unwrap().len(), 2, "{policy}");
         }
     }
@@ -438,6 +444,7 @@ mod resolve {
         assert_ne!(code, 0);
         assert_eq!(v["data"]["verdict"], "ambiguous");
         assert_eq!(v["data"]["instant"], "2026-11-01T05:30:00Z");
+        assert_eq!(v["data"]["epoch"], 1793511000i64);
     }
 
     /// charly-3df (L6): `compatible` on a gap → the pre-gap offset; the
@@ -457,6 +464,7 @@ mod resolve {
         assert_ne!(code, 0);
         assert_eq!(v["data"]["verdict"], "nonexistent");
         assert_eq!(v["data"]["instant"], "2007-03-11T07:30:00Z");
+        assert_eq!(v["data"]["epoch"], 1173598200i64);
     }
 
     /// charly-3df (L15): `:60` is refused on the resolve path, not

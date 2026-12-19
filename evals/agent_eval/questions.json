@@ -1,0 +1,14 @@
+[
+  {"qid": "q01", "kind": "epoch_utc", "prompt": "How many seconds since the Unix epoch is 2027-01-01T00:00:00Z?"},
+  {"qid": "q02", "kind": "epoch_zone_unique", "prompt": "How many seconds since the Unix epoch is the instant that the local wall time 2026-06-01T12:30:00 in zone Europe/Madrid refers to?"},
+  {"qid": "q03", "kind": "gap", "prompt": "How many seconds since the Unix epoch is the instant that the local wall time 2026-03-08T02:30:00 in zone America/New_York refers to? If it cannot be answered, say why."},
+  {"qid": "q04", "kind": "fold", "prompt": "The local wall time 2026-11-01T01:30:00 in zone America/New_York: which UTC instant(s) does it refer to? Give every one, as seconds since the Unix epoch."},
+  {"qid": "q05", "kind": "add", "prompt": "What is 2026-01-01T00:00:00Z plus 90 minutes, as an RFC 3339 UTC timestamp?"},
+  {"qid": "q06", "kind": "diff", "prompt": "How long is the span from 2026-01-01T00:00:00Z to 2026-01-02T01:30:00Z?"},
+  {"qid": "q07", "kind": "epoch_zone_unique", "prompt": "How many seconds since the Unix epoch is the instant that the local wall time 1970-01-01T00:00:00 in zone America/New_York refers to?"},
+  {"qid": "q08", "kind": "epoch_zone_unique", "prompt": "How many seconds since the Unix epoch is the instant that the local wall time 2026-03-08T03:30:00 in zone America/New_York refers to?"},
+  {"qid": "q09", "kind": "fold", "prompt": "The local wall time 2026-10-25T02:30:00 in zone Europe/Madrid: which UTC instant(s) does it refer to? Give every one, as seconds since the Unix epoch."},
+  {"qid": "q10", "kind": "fold", "prompt": "The local wall time 2026-04-05T02:30:00 in zone Australia/Sydney: which UTC instant(s) does it refer to? Give every one, as seconds since the Unix epoch."},
+  {"qid": "q11", "kind": "epoch_utc", "prompt": "How many seconds since the Unix epoch is 1969-07-20T20:17:40Z?"},
+  {"qid": "q12", "kind": "epoch_zone_unique", "prompt": "How many seconds since the Unix epoch is the instant that the local wall time 2026-04-15T10:00:00 in zone Asia/Kathmandu refers to?"}
+]

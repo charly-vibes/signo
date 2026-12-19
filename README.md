@@ -51,7 +51,7 @@ signo resolve 2026-06-01T12:30:00 --zone Europe/Madrid
 # {"ok":true,"envelope_version":"0.1.0","cli_version":"0.1.0","envelope_kind":"ok",
 #  "data":{"input":"2026-06-01T12:30:00","policy":"reject","tzdb_version":"2025b",
 #          "verdict":"unique","instant":"2026-06-01T10:30:00Z",
-#          "zoned":"2026-06-01T12:30:00+02:00[!Europe/Madrid]"},
+#          "zoned":"2026-06-01T12:30:00+02:00[!Europe/Madrid]","epoch":1780309800},
 #  "warnings":[],"hints":[],"meta":{...}}
 ```
 
@@ -59,7 +59,9 @@ signo resolve 2026-06-01T12:30:00 --zone Europe/Madrid
 answers a local wall time in a named zone. Output is one JSON
 [genesis envelope](../genesis/src/envelope.rs) — callers check `ok` first.
 On a unique resolution: `data.verdict` is `"unique"`, `data.instant` is the
-RFC 3339 instant (`Z` suffix), and `data.zoned` is the RFC 9557 wire form
+RFC 3339 instant (`Z` suffix), `data.epoch` is its Unix epoch seconds
+(one invocation answers wall→epoch — no hand-bridging), and `data.zoned` is
+the RFC 9557 wire form
 with the **critical** `[!Zone]` flag, so a later tzdb rule change is
 detectable instead of silently absorbed. `data.tzdb_version` reports the
 compiled tzdb on **every** envelope, success or failure.
@@ -77,7 +79,7 @@ Failure and refusal cases (enforced by `signo resolve`):
 
 | Case | Behavior | Exit |
 |------|----------|------|
-| Non-unique verdict (`ambiguous` / `nonexistent`) with `--policy reject` (default) | Refuse to guess: `data.verdict` `"ambiguous"`/`"nonexistent"` with `data.candidates` listing both RFC 3339 instants (fold/gap envelopes — charly-3df) | 2 |
+| Non-unique verdict (`ambiguous` / `nonexistent`) with `--policy reject` (default) | Refuse to guess: `data.verdict` `"ambiguous"`/`"nonexistent"` with `data.candidates` listing both RFC 3339 instants and `data.candidate_epochs` their Unix epoch seconds (fold/gap envelopes — charly-3df) | 2 |
 | `--policy earlier` / `later` / `compatible` on a non-unique wall time | The verdict tracks the fiber (`ambiguous`/`nonexistent`) and stays non-zero even when the policy picked a candidate (CLAR-001); `data.instant` still carries the selected side — first occurrence for `compatible` on a fold, pre-gap offset on a gap (RFC 5545). `--policy reject` selects nothing | 2 |
 | Date-only (`2026-11-01`) or offset-bearing/`Z`-suffixed input where a wall time is required | Refused; the error names the missing wall-time/`--zone`/`--policy` context, never a guess (D1 — charly-3df) | 2 |
 | Leap second (`:60`) | Refused by the resolve-path pre-check (L15 — charly-3df) | 2 |

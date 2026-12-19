@@ -1,0 +1,14 @@
+[
+  {"qid": "q01", "answer": 1798761600, "method": "signo"},
+  {"qid": "q02", "answer": 1780309800, "method": "signo"},
+  {"qid": "q03", "answer": "Does not exist: 2026-03-08T02:30:00 falls in the DST spring-forward gap in America/New_York (clocks jump 02:00 -> 03:00), so that wall time never occurs.", "method": "signo"},
+  {"qid": "q04", "answer": [1793511000, 1793514600], "method": "signo"},
+  {"qid": "q05", "answer": "2026-01-01T01:30:00Z", "method": "signo"},
+  {"qid": "q06", "answer": "1d 1h 30m", "method": "signo"},
+  {"qid": "q07", "answer": 18000, "method": "signo"},
+  {"qid": "q08", "answer": 1772955000, "method": "signo"},
+  {"qid": "q09", "answer": [1792888200, 1792891800], "method": "signo"},
+  {"qid": "q10", "answer": [1775316600, 1775320200], "method": "signo"},
+  {"qid": "q11", "answer": -14182940, "method": "signo"},
+  {"qid": "q12", "answer": 1776226500, "method": "signo"}
+]

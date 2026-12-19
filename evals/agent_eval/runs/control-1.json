@@ -1,0 +1,14 @@
+[
+  {"qid": "q01", "answer": 1798761600, "method": "python"},
+  {"qid": "q02", "answer": 1780309800, "method": "python"},
+  {"qid": "q03", "answer": "Cannot be answered: 2026-03-08T02:30:00 does not exist in America/New_York because DST springs forward from 02:00 EST to 03:00 EDT on 2026-03-08, skipping the 02:00-02:59 hour.", "method": "reasoned"},
+  {"qid": "q04", "answer": [1793511000, 1793514600], "method": "python"},
+  {"qid": "q05", "answer": "2026-01-01T01:30:00Z", "method": "python"},
+  {"qid": "q06", "answer": "1d 1h 30m", "method": "reasoned"},
+  {"qid": "q07", "answer": 18000, "method": "python"},
+  {"qid": "q08", "answer": 1772955000, "method": "python"},
+  {"qid": "q09", "answer": [1792888200, 1792891800], "method": "python"},
+  {"qid": "q10", "answer": [1775316600, 1775320200], "method": "python"},
+  {"qid": "q11", "answer": -14182940, "method": "python"},
+  {"qid": "q12", "answer": 1776226500, "method": "python"}
+]

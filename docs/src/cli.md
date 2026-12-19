@@ -73,7 +73,7 @@ signo resolve 2026-06-01T12:30:00 --zone Europe/Madrid
 {"ok":true,"envelope_version":"0.1.0","cli_version":"0.1.0","envelope_kind":"ok",
  "data":{"input":"2026-06-01T12:30:00","policy":"reject","tzdb_version":"2025b",
          "verdict":"unique","instant":"2026-06-01T10:30:00Z",
-         "zoned":"2026-06-01T12:30:00+02:00[!Europe/Madrid]"},
+         "zoned":"2026-06-01T12:30:00+02:00[!Europe/Madrid]","epoch":1780309800},
  "warnings":[],"hints":[],"meta":{...}}
 ```
 
@@ -92,6 +92,11 @@ signo resolve <wall-time> --zone <IANA-name> [--policy reject|earlier|later|comp
   reports the ambiguous/nonexistent verdict and exits non-zero; the selected
   candidate rides along in `data.instant`. The ambiguity is surfaced, never
   hidden.
+- **Epoch seconds ride in the envelope**: a unique resolution (or a policy
+  pick) carries `data.epoch`; a non-unique verdict carries
+  `data.candidate_epochs` next to `data.candidates`. The wall→epoch
+  question is answered in **one** invocation — callers never convert
+  `data.instant` by hand.
 - `data.tzdb_version` is stamped on **every** envelope, success or failure.
 - `ok` is true if and only if the verdict is `unique`; `envelope_kind` is
   `"ok"` iff `ok`, else `"error"` (genesis-r13 agreement).

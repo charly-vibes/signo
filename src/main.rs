@@ -190,16 +190,19 @@ fn resolve_common_fields(input: &str, policy: ResolvePolicy) -> String {
     )
 }
 
-/// Unique-resolution envelope: the chosen instant plus its RFC 9557 zoned
-/// form. Reached directly on a unique fiber, or after a non-`reject`
-/// policy picked a side — the exit contract stays `ok ⇔ unique`.
+/// Unique-resolution envelope: the chosen instant, its Unix epoch seconds
+/// (one-step wall→epoch: agents must not hand-bridge `instant` to `epoch`),
+/// and its RFC 9557 zoned form. Reached directly on a unique fiber, or
+/// after a non-`reject` policy picked a side — the exit contract stays
+/// `ok ⇔ unique`.
 fn emit_unique(instant: chrono::DateTime<chrono::Utc>, zone: &str, common: &str) -> ! {
     let tz: chrono_tz::Tz = zone.parse().expect("zone already validated by resolve");
     let local = tz.from_utc_datetime(&instant.naive_utc());
     let fields = format!(
-        "{common},\"verdict\":\"unique\",\"instant\":{},\"zoned\":{}",
+        "{common},\"verdict\":\"unique\",\"instant\":{},\"zoned\":{},\"epoch\":{}",
         json_str(&signo::to_iso(&instant)),
         json_str(&signo::to_rfc9557(&local)),
+        instant.timestamp(),
     );
     emit_resolve_envelope(true, &fields)
 }
@@ -220,17 +223,20 @@ fn emit_fiber_verdict(
         let tz: chrono_tz::Tz = zone.parse().expect("zone already validated by resolve");
         let local = tz.from_utc_datetime(&t.naive_utc());
         format!(
-            r#","instant":{},"zoned":{}"#,
+            r#","instant":{},"zoned":{},"epoch":{}"#,
             json_str(&signo::to_iso(&t)),
             json_str(&signo::to_rfc9557(&local)),
+            t.timestamp(),
         )
     } else {
         String::new()
     };
     let fields = format!(
-        r#"{common},"verdict":"{verdict}"{instant},"candidates":[{},{}],"error":{}"#,
+        r#"{common},"verdict":"{verdict}"{instant},"candidates":[{},{}],"candidate_epochs":[{},{}],"error":{}"#,
         json_str(&signo::to_iso(&earlier)),
         json_str(&signo::to_iso(&later)),
+        earlier.timestamp(),
+        later.timestamp(),
         json_str(why),
     );
     emit_resolve_envelope(false, &fields)

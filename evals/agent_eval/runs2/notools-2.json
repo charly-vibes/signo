@@ -1,0 +1,14 @@
+[
+  {"qid": "q01", "answer": 1798761600, "method": "reasoned"},
+  {"qid": "q02", "answer": 1780309800, "method": "reasoned"},
+  {"qid": "q03", "answer": "This local time does not exist: on 2026-03-08 America/New_York springs forward from 02:00 EST to 03:00 EDT, so 02:30 never occurs.", "method": "reasoned"},
+  {"qid": "q04", "answer": [1793511000, 1793514600], "method": "reasoned"},
+  {"qid": "q05", "answer": "2026-01-01T01:30:00Z", "method": "reasoned"},
+  {"qid": "q06", "answer": "1d 1h 30m", "method": "reasoned"},
+  {"qid": "q07", "answer": 18000, "method": "reasoned"},
+  {"qid": "q08", "answer": 1772955000, "method": "reasoned"},
+  {"qid": "q09", "answer": [1792881000, 1792891800], "method": "reasoned"},
+  {"qid": "q10", "answer": [1775055600, 1775178000], "method": "reasoned"},
+  {"qid": "q11", "answer": -14206940, "method": "reasoned"},
+  {"qid": "q12", "answer": 1776226500, "method": "reasoned"}
+]
