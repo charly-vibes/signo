@@ -70,7 +70,7 @@ signo resolve 2026-06-01T12:30:00 --zone Europe/Madrid
 ```
 
 ```json
-{"ok":true,"envelope_version":"0.1.0","cli_version":"0.1.0","envelope_kind":"ok",
+{"ok":true,"envelope_version":"0.2.0","cli_version":"0.2.0","envelope_kind":"ok",
  "data":{"input":"2026-06-01T12:30:00","policy":"reject","tzdb_version":"2025b",
          "verdict":"unique","instant":"2026-06-01T10:30:00Z",
          "zoned":"2026-06-01T12:30:00+02:00[!Europe/Madrid]","epoch":1780309800},
