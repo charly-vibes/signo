@@ -6,7 +6,7 @@ description = "Time management CLI — timestamps, durations, and time-zone arit
 license = "Apache-2.0"
 repository = "https://github.com/charly-vibes/signo"
 readme = "README.md"
-keywords = ["cli", "time", "datetime", "duration", "timezone", "charly-vibes"]
+keywords = ["cli", "time", "datetime", "duration", "timezone"]
 categories = ["command-line-utilities", "date-and-time"]
 
 [lib]
