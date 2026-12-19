@@ -5,7 +5,9 @@
 //! the Lean constructors in `lean/SignoModel/Resolution.lean`.
 
 use serde::Deserialize;
-use signo::{Resolution, parse_datetime, resolve};
+use signo::{
+    MonthEndPolicy, Policy, Resolution, SignoError, apply, parse_datetime, resolve, shift_calendar,
+};
 
 #[derive(Deserialize)]
 struct Case {
@@ -55,5 +57,183 @@ fn resolve_matches_oracle_fixtures() {
     assert!(
         gaps >= 20 && folds >= 20,
         "fixtures must exercise gaps ({gaps}) and folds ({folds})"
+    );
+}
+
+/// L12: calendar shifts across month ends, expected outcomes computed by the
+/// zoneinfo oracle (civil arithmetic + fiber resolve), consumed here.
+#[derive(Deserialize)]
+struct MonthEndCase {
+    zone: String,
+    naive: String,
+    months: i64,
+    month_end: String,
+    outcome: String,
+    instant: Option<String>,
+    target_month: Option<u32>,
+    day: Option<u32>,
+}
+
+#[test]
+fn month_end_shift_matches_oracle_fixtures() {
+    let raw = include_str!("../evals/fixtures/month_end.json");
+    let cases: Vec<MonthEndCase> = serde_json::from_str(raw).expect("fixtures parse");
+    // Amendment floor: >=4 zones x 3 policies x both leap/non-leap Februaries.
+    assert!(
+        cases.len() >= 24,
+        "month-end fixture set too small: {}",
+        cases.len()
+    );
+    let zones: std::collections::HashSet<_> = cases.iter().map(|c| c.zone.as_str()).collect();
+    assert!(
+        zones.len() >= 4,
+        "month-end fixtures must span >=4 zones: {zones:?}"
+    );
+    let month_ends: std::collections::HashSet<_> =
+        cases.iter().map(|c| c.month_end.as_str()).collect();
+    assert_eq!(
+        month_ends,
+        ["reject", "constrain", "overflow"].into_iter().collect(),
+        "all three month-end policies must appear"
+    );
+    assert!(
+        cases.iter().any(|c| c.naive.starts_with("2024-01-31")),
+        "leap-February case missing"
+    );
+    assert!(
+        cases.iter().any(|c| c.naive.starts_with("2026-01-31")),
+        "non-leap-February case missing"
+    );
+
+    let month_end_of = |s: &str| match s {
+        "reject" => MonthEndPolicy::Reject,
+        "constrain" => MonthEndPolicy::Constrain,
+        "overflow" => MonthEndPolicy::Overflow,
+        other => panic!("unknown month_end policy {other}"),
+    };
+    for c in &cases {
+        let got = shift_calendar(
+            &c.naive,
+            &c.zone,
+            c.months,
+            month_end_of(&c.month_end),
+            Policy::Reject,
+        );
+        match (c.outcome.as_str(), got) {
+            ("no_counterpart", Err(SignoError::NoMonthEndCounterpart { target_month, day })) => {
+                assert_eq!(
+                    (target_month, day),
+                    (c.target_month.unwrap(), c.day.unwrap()),
+                    "{} {} P{}M {}",
+                    c.zone,
+                    c.naive,
+                    c.months,
+                    c.month_end
+                );
+            }
+            ("ok", Ok(t)) => assert_eq!(
+                t,
+                parse_datetime(c.instant.as_deref().unwrap()).unwrap(),
+                "{} {} P{}M {}",
+                c.zone,
+                c.naive,
+                c.months,
+                c.month_end
+            ),
+            (o, g) => panic!(
+                "{} {} P{}M {}: oracle {o}, signo {g:?}",
+                c.zone, c.naive, c.months, c.month_end
+            ),
+        }
+    }
+}
+
+/// L12 / Req 4: a calendar shift that lands in a gap or fold resolves through
+/// zone rules with the declared disambiguation policy — the full
+/// reject/earlier/later/compatible matrix for NY's 2026-03-08 gap and
+/// 2026-11-01 fold.
+#[test]
+fn month_end_shift_gap_fold_disambiguation_matrix() {
+    // Sources land exactly on the discontinuities: Feb 8 + P1M = Mar 8 (gap),
+    // Oct 1 + P1M = Nov 1 (fold). Month-end never triggers (Constrain is inert).
+    let shift = |wall: &str, policy: Policy| {
+        shift_calendar(
+            wall,
+            "America/New_York",
+            1,
+            MonthEndPolicy::Constrain,
+            policy,
+        )
+    };
+    let gap = resolve("2026-03-08T02:30:00", "America/New_York").unwrap();
+    let fold = resolve("2026-11-01T01:30:00", "America/New_York").unwrap();
+    let at = parse_datetime;
+
+    // reject: the shift refuses to choose, exactly like resolve+apply.
+    assert_eq!(
+        shift("2026-02-08T02:30:00", Policy::Reject),
+        Err(SignoError::Nonexistent)
+    );
+    assert_eq!(
+        shift("2026-10-01T01:30:00", Policy::Reject),
+        Err(SignoError::Ambiguous)
+    );
+
+    // earlier/later/compatible: the zone-ruled interpretation the policy picks.
+    let expected_gap = [
+        (Policy::Earlier, apply(Policy::Earlier, &gap).unwrap()),
+        (Policy::Later, apply(Policy::Later, &gap).unwrap()),
+        (Policy::Compatible, apply(Policy::Compatible, &gap).unwrap()),
+    ];
+    let expected_fold = [
+        (Policy::Earlier, apply(Policy::Earlier, &fold).unwrap()),
+        (Policy::Later, apply(Policy::Later, &fold).unwrap()),
+        (
+            Policy::Compatible,
+            apply(Policy::Compatible, &fold).unwrap(),
+        ),
+    ];
+    for (policy, want) in expected_gap {
+        assert_eq!(
+            shift("2026-02-08T02:30:00", policy).unwrap(),
+            want,
+            "gap {policy:?}"
+        );
+    }
+    for (policy, want) in expected_fold {
+        assert_eq!(
+            shift("2026-10-01T01:30:00", policy).unwrap(),
+            want,
+            "fold {policy:?}"
+        );
+    }
+
+    // Pin the concrete instants, not just internal agreement: gap = 02:30 EST
+    // skipped (earlier = EDT interpretation 06:30Z, later = EST 07:30Z),
+    // fold = 01:30 occurs twice (05:30Z EDT, 06:30Z EST); compatible is
+    // RFC 5545: gap -> pre-gap offset (later), fold -> first occurrence.
+    assert_eq!(
+        shift("2026-02-08T02:30:00", Policy::Earlier).unwrap(),
+        at("2026-03-08T06:30:00Z").unwrap()
+    );
+    assert_eq!(
+        shift("2026-02-08T02:30:00", Policy::Later).unwrap(),
+        at("2026-03-08T07:30:00Z").unwrap()
+    );
+    assert_eq!(
+        shift("2026-02-08T02:30:00", Policy::Compatible).unwrap(),
+        at("2026-03-08T07:30:00Z").unwrap()
+    );
+    assert_eq!(
+        shift("2026-10-01T01:30:00", Policy::Earlier).unwrap(),
+        at("2026-11-01T05:30:00Z").unwrap()
+    );
+    assert_eq!(
+        shift("2026-10-01T01:30:00", Policy::Later).unwrap(),
+        at("2026-11-01T06:30:00Z").unwrap()
+    );
+    assert_eq!(
+        shift("2026-10-01T01:30:00", Policy::Compatible).unwrap(),
+        at("2026-11-01T05:30:00Z").unwrap()
     );
 }

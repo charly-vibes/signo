@@ -7,7 +7,10 @@
 
 use hegel::TestCase;
 use hegel::generators as gs;
-use signo::{Policy, Resolution, apply, format_in_zone, parse_datetime, resolve, to_iso};
+use signo::{
+    Policy, Resolution, SignoError, add_duration, apply, format_in_zone, parse_datetime, resolve,
+    to_iso,
+};
 
 /// Modern-era window: 1970-01-01 .. 2100-01-01. Pre-1970 zones can carry
 /// sub-minute offsets (finding F1 below), which RFC 3339 cannot represent.
@@ -100,6 +103,131 @@ fn reject_succeeds_iff_unique(tc: TestCase) {
     if let Resolution::Unique(t) = r {
         let back = format_in_zone(&t, zone).unwrap();
         assert!(back.starts_with(&naive), "{back} vs {naive}");
+    }
+}
+
+/// L11 (charly-4bx): no zone entry path accepts an offset-only zone name.
+/// Signed numeric offsets in every spelled form (`+HH:MM`, `-HH:MM`, compact
+/// `+HHMM`, RFC 9557-style `[+HH:MM]` suffix) are refused by `resolve` and
+/// `format_in_zone` alike, echoing the offending input.
+#[hegel::test]
+fn zone_paths_refuse_offset_only_names(tc: TestCase) {
+    let sign = if tc.draw(gs::booleans()) { '+' } else { '-' };
+    let hh = tc.draw(gs::integers::<u32>().min_value(0).max_value(23));
+    let mm = tc.draw(gs::integers::<u32>().min_value(0).max_value(59));
+    let forms = [
+        format!("{sign}{hh:02}:{mm:02}"),
+        format!("{sign}{hh:02}{mm:02}"),
+        format!("[{sign}{hh:02}:{mm:02}]"),
+    ];
+    let t = instant(&tc);
+    for zone in &forms {
+        let r = resolve("2026-06-01T12:30:00", zone);
+        assert!(
+            matches!(r, Err(signo::SignoError::OffsetOnlyZone(ref e)) if *e == *zone),
+            "resolve must refuse `{zone}` with OffsetOnlyZone echoing it, got {r:?}"
+        );
+        let r = format_in_zone(&t, zone);
+        assert!(
+            matches!(r, Err(signo::SignoError::OffsetOnlyZone(ref e)) if *e == *zone),
+            "format_in_zone must refuse `{zone}` with OffsetOnlyZone echoing it, got {r:?}"
+        );
+    }
+}
+
+/// L11 (charly-4bx): the sub-minute refusal is instant-dependent, so it must
+/// hold on the resolve path too: LMT-era wall times (pre-1883 US zones) are
+/// refused with `SubMinuteOffset`, never silently resolved.
+#[hegel::test]
+fn resolve_refuses_sub_minute_lmt_offsets(tc: TestCase) {
+    let zone = tc.draw(gs::sampled_from(vec![
+        "America/New_York",
+        "America/Chicago",
+        "America/Denver",
+        "America/Los_Angeles",
+        "Europe/Madrid",
+    ]));
+    // Draw a pre-1883 (New York LMT) / pre-1901 (Madrid) instant on the
+    // minute grid; every such wall time resolves to a sub-minute offset.
+    let year = tc.draw(gs::integers::<i32>().min_value(1850).max_value(1879));
+    let yday = tc.draw(gs::integers::<u32>().min_value(0).max_value(364));
+    let mins = tc.draw(gs::integers::<u32>().min_value(0).max_value(24 * 60 - 1));
+    let naive = chrono::NaiveDate::from_yo_opt(year, yday + 1)
+        .expect("ordinal in range")
+        .and_hms_opt((mins / 60) as u32, mins % 60, 0)
+        .expect("wall time in range")
+        .format("%Y-%m-%dT%H:%M:%S")
+        .to_string();
+    match resolve(&naive, zone) {
+        Err(signo::SignoError::SubMinuteOffset { zone: z, .. }) => {
+            assert_eq!(z, zone);
+        }
+        Err(signo::SignoError::Nonexistent) => {} // gap-era artifact, still a refusal
+        other => panic!("resolve({naive}, {zone}) must refuse sub-minute, got {other:?}"),
+    }
+}
+
+/// L14 (charly-6sv): epoch parsing at the representable boundaries — the
+/// extreme representable value parses back exactly; one tick beyond the
+/// i64/chrono bounds is a typed `RangeOverflow` echoing the input, never a
+/// panic or a mislabel as `UnrecognizedDatetime`.
+#[test]
+fn epoch_boundaries_fail_loud() {
+    let min = chrono::DateTime::<chrono::Utc>::MIN_UTC;
+    assert_eq!(parse_datetime(&min.timestamp().to_string()), Ok(min));
+    for s in [
+        i64::MAX.to_string(),
+        i64::MIN.to_string(),
+        "99999999999999999999".to_string(),
+    ] {
+        assert!(
+            matches!(&parse_datetime(&s), Err(SignoError::RangeOverflow(e)) if *e == s),
+            "`{s}` must be RangeOverflow echoing the input, got {:?}",
+            parse_datetime(&s)
+        );
+    }
+}
+
+/// L14 (charly-6sv): duration addition never panics at the chrono boundaries:
+/// it is `Ok` exactly when the result stays representable, `RangeOverflow`
+/// otherwise (never a wrap or silent saturation).
+#[test]
+fn add_duration_at_chrono_boundaries_never_panics() {
+    let min = chrono::DateTime::<chrono::Utc>::MIN_UTC;
+    let max = chrono::DateTime::<chrono::Utc>::MAX_UTC;
+    assert_eq!(
+        add_duration(max, std::time::Duration::from_secs(0)),
+        Ok(max)
+    );
+    assert_eq!(
+        add_duration(min, std::time::Duration::from_secs(0)),
+        Ok(min)
+    );
+    assert!(matches!(
+        add_duration(max, std::time::Duration::from_secs(1)),
+        Err(SignoError::RangeOverflow(_))
+    ));
+    assert!(matches!(
+        add_duration(min, std::time::Duration::MAX),
+        Err(SignoError::RangeOverflow(_))
+    ));
+}
+
+/// L14 (charly-6sv, Hegel exploratory over the boundary window): adding an
+/// arbitrary u64-second duration to an instant never panics; `Ok` iff the
+/// shifted instant is representable, and then it is exact (no wrap).
+#[hegel::test]
+fn add_duration_fails_loud_at_boundaries(tc: TestCase) {
+    let dt = instant(&tc);
+    let secs: u64 = tc.draw(gs::integers::<u64>().min_value(0).max_value(u64::MAX));
+    let d = std::time::Duration::from_secs(secs);
+    match add_duration(dt, d) {
+        Ok(t) => {
+            // from_std caps the span well under i64 seconds, so exact math is safe.
+            assert_eq!(t.timestamp(), dt.timestamp() + secs as i64, "no wrap");
+        }
+        Err(SignoError::RangeOverflow(_)) => {}
+        other => panic!("add_duration({dt}, {secs}s) must fail loud, got {other:?}"),
     }
 }
 
