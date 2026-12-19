@@ -1,0 +1,79 @@
+# Docs workflow — build and deploy mdBook to GitHub Pages
+#
+# Native GitHub Pages deployment (build_type: workflow). The mdbook pin is
+# §4-standardized (0.5.2 — matches ci.yml's toolchain era), never latest.
+# The release-status page is generated from Cargo.toml: the book's version
+# claims must come from the manifest, never from hand-typed text (§6,
+# DDL-j0u — a deployed book once claimed v0.5.0 while the repo was v0.7.0).
+
+name: Docs
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'book.toml'
+      - 'Cargo.toml'
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install mdBook
+        uses: peaceiris/actions-mdbook@v2
+        with:
+          mdbook-version: '0.5.2'
+
+      - name: Generate release-status page from Cargo.toml
+        run: |
+          VERSION=$(grep -m1 '^version' Cargo.toml | sed 's/version = "\(.*\)"/\1/')
+          TAG="${GITHUB_REF_NAME:-main}"
+          cat > docs/src/release.md <<EOF
+          # Release Status
+
+          > **Generated artifact** (docs.yml, from Cargo.toml + git ref).
+          > Do not hand-edit — the repo source files remain authoritative.
+
+          - **Version:** v${VERSION}
+          - **Crates.io:** https://crates.io/crates/signo
+          - **Built from:** ${TAG} @ ${GITHUB_SHA::7}
+          EOF
+
+      - name: Build book
+        run: mdbook build
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: book
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+      # DDL-43g: smoke our own live Pages URL — a 404'd book must fail this
+      # repo's CI immediately, not wait for the next hub conformance run.
+      - name: Smoke live Pages URL
+        run: curl -fsS --max-time 10 --retry 3 --retry-delay 5 https://charly-vibes.github.io/signo/ >/dev/null

@@ -1,0 +1,92 @@
+# CI — same commands as local development
+#
+# `just verify` is the single gate: lint + test + props-ci + oracle + lean.
+# If CI fails, run `just verify` locally to reproduce.
+#
+# Kani proofs run as a separate job, only when the civil core changes —
+# they are slow (~2 min) and only that surface can break them.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+
+jobs:
+  verify:
+    name: lint + test + props + oracle + lean
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Pinned minor branch, matching local (rustc 1.100) — see pretender-hrw
+      # for why a float cannot be allowed to re-break CI.
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@1.100
+        with:
+          components: clippy, rustfmt
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install just
+        uses: extractions/setup-just@v4
+
+      # §4: pinned, never latest. Matches evals/uv.lock (revision 5).
+      - name: Install uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: "0.14.0"
+
+      # Lean toolchain resolves through lean/lean-toolchain (v4.37.1, pinned).
+      - name: Install elan (Lean toolchain manager)
+        run: |
+          curl https://elan.lean-lang.org/elan-init.sh -sSf | sh -s -- -y
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Verify
+        run: just verify
+
+  kani:
+    name: Kani proofs (civil core)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@1.100
+
+      - name: Did the civil core change?
+        id: changed
+        run: |
+          if git diff --name-only HEAD~1 HEAD | grep -qE '^(src/civil\.rs|Cargo\.lock)$'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # §4: pinned, never latest — matches the version the proofs pass under.
+      - name: Install Kani
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          cargo install --locked kani-verifier@0.68.0
+          cargo kani setup
+
+      - name: Run Kani proofs
+        if: steps.changed.outputs.run == 'true'
+        run: cargo kani

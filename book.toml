@@ -1,0 +1,14 @@
+[book]
+title = "signo"
+authors = ["charly vibes"]
+description = "Time management CLI — timestamps, durations, and time-zone arithmetic for the charly-vibes fleet"
+src = "docs/src"
+
+[build]
+build-dir = "book"
+
+[output.html]
+default-theme = "coal"
+preferred-dark-theme = "coal"
+git-repository-url = "https://github.com/charly-vibes/signo"
+edit-url-template = "https://github.com/charly-vibes/signo/edit/main/{path}"
